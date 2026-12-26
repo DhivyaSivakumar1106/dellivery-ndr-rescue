@@ -10,22 +10,24 @@ load_dotenv()
 BASE_URL = "https://d2fx6o52qv8n2b.cloudfront.net"
 API_KEY = os.getenv("TMS_API_KEY")
 
-if not API_KEY:
-    raise RuntimeError("TMS_API_KEY missing. Check your .env file")
-
-
 class TMSClient:
     def __init__(self):
+        headers = {
+            "Content-Type": "application/json"
+        }
+
+        if API_KEY:
+            headers["Authorization"] = f"Bearer {API_KEY}"
+
         self.client = httpx.Client(
             base_url=BASE_URL,
-            headers={
-                "Authorization": f"Bearer {API_KEY}",
-                "Content-Type": "application/json"
-            },
+            headers=headers,
             timeout=20
         )
 
     def request(self, method, path, params=None, json=None, idempotency_key=None):
+        if not API_KEY:
+            raise RuntimeError("TMS_API_KEY is required for live TMS requests")
         headers = {}
 
         if method.upper() == "POST":

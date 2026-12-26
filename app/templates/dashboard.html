@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dellivery NDR Rescue AI - Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            margin: 0 0 8px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .card h3 {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .card p {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 0;
+        }
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #eaf0ff;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 9px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #64748b;
+            cursor: not-allowed;
+        }
+
+        .assigned {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        #message {
+            margin: 15px 0;
+            color: #475569;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Dellivery NDR Rescue AI</h1>
+    <p>Operations Dashboard | Failed Delivery Management</p>
+</header>
+
+<div class="cards">
+    <div class="card">
+        <h3>Total Open NDRs</h3>
+        <p id="total">Loading...</p>
+    </div>
+
+    <div class="card">
+        <h3>Customer Not Reachable</h3>
+        <p id="unreachable">Loading...</p>
+    </div>
+
+    <div class="card">
+        <h3>Address Issues</h3>
+        <p id="address">Loading...</p>
+    </div>
+
+    <div class="card">
+        <h3>COD Orders</h3>
+        <p id="cod">Loading...</p>
+    </div>
+</div>
+
+<div class="table-container">
+    <h2>NDR Records</h2>
+    <p id="message">Loading NDR records...</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>NDR ID</th>
+                <th>AWB</th>
+                <th>Brand</th>
+                <th>Failure Reason</th>
+                <th>Attempts</th>
+                <th>Payment</th>
+                <th>COD Amount</th>
+                <th>City</th>
+                <th>Human Takeover</th>
+            </tr>
+        </thead>
+
+        <tbody id="records"></tbody>
+    </table>
+</div>
+
+<script>
+async function takeOver(ndrId, button) {
+    try {
+        button.disabled = true;
+        button.textContent = "Assigning...";
+
+        const response = await fetch(
+            `/takeover/${encodeURIComponent(ndrId)}`,
+            { method: "POST" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Takeover failed");
+        }
+
+        const result = await response.json();
+
+        button.textContent = "Assigned";
+        button.classList.add("assigned");
+
+        document.getElementById(`status-${ndrId}`).textContent =
+            "Assigned to Human";
+
+    } catch (error) {
+        button.disabled = false;
+        button.textContent = "Human Takeover";
+        alert("Unable to assign this conversation. Please try again.");
+    }
+}
+
+async function loadDashboard() {
+    const message = document.getElementById("message");
+
+    try {
+        const response = await fetch("/ndr");
+
+        if (!response.ok) {
+            throw new Error("API request failed");
+        }
+
+        const data = await response.json();
+        const records = data.ndr_records || [];
+
+        document.getElementById("total").textContent = data.total;
+
+        document.getElementById("unreachable").textContent =
+            records.filter(r =>
+                r.reason_code === "CUSTOMER_NOT_REACHABLE"
+            ).length;
+
+        document.getElementById("address").textContent =
+            records.filter(r =>
+                r.reason_code === "ADDRESS_ISSUE"
+            ).length;
+
+        document.getElementById("cod").textContent =
+            records.filter(r =>
+                r.payment_mode === "COD"
+            ).length;
+
+        document.getElementById("records").innerHTML = records.map(r => {
+            const id = String(r.ndr_id || "-");
+
+            return `
+                <tr>
+                    <td>${escapeHTML(id)}</td>
+                    <td>${escapeHTML(r.awb || "-")}</td>
+                    <td>${escapeHTML(r.brand || "-")}</td>
+                    <td>${escapeHTML(r.reason_code || "-")}</td>
+                    <td>${escapeHTML(r.attempt_no ?? "-")}</td>
+                    <td>${escapeHTML(r.payment_mode || "-")}</td>
+                    <td>₹${escapeHTML(r.cod_amount ?? 0)}</td>
+                    <td>${escapeHTML(r.address?.city || "-")}</td>
+                    <td>
+                        <button onclick="takeOver(this.dataset.id, this)"
+                            data-id="${escapeHTML(id)}">
+                            Human Takeover
+                        </button>
+                        <span id="status-${escapeHTML(id)}"></span>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+
+        message.textContent =
+            "Showing " + records.length + " records.";
+
+    } catch (error) {
+        message.textContent =
+            "Unable to load NDR records. Please refresh.";
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+loadDashboard();
+</script>
+
+</body>
+</html>

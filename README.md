@@ -147,3 +147,31 @@ To reduce manual NDR handling and improve delivery recovery by using automated i
 ---
 
 **Built with Python and FastAPI.**
+
+## Environment Configuration
+
+Copy `.env.example` to `.env` and configure your TMS API key if available. Never commit secrets.
+
+## Test Logins
+
+No authentication or login system is currently implemented. The dashboard is accessible without credentials.
+
+## Feature Status
+
+| Feature | Status |
+|---|---|
+| NDR analysis | Implemented |
+| Delivery reattempt | Prototype |
+| Address correction | Prototype |
+| COD to prepaid | Prototype |
+| RTO handling | Prototype |
+| Human escalation | Prototype |
+| Dashboard | Implemented |
+| Live TMS write-back | Not enabled |
+| Real-time notifications | Not implemented |
+
+## AI Usage Log
+
+- ChatGPT assisted with debugging, development guidance, and documentation.
+- AI assistance was used to review implementation approaches.
+- The developer implemented and tested the application.

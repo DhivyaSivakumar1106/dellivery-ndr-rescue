@@ -73,3 +73,22 @@ Dellivery NDR Rescue AI is a delivery recovery prototype designed to handle Non-
 - Uvicorn
 - HTML/CSS/JavaScript
 - REST APIs
+
+## 7. Data Model
+
+The prototype uses the following logical entities:
+
+- **NDR Record:** NDR ID, order ID, customer details, delivery status and failure reason.
+- **Conversation:** Customer messages, detected intent and confirmation status.
+- **Recovery Action:** Action type, execution status and associated NDR ID.
+- **Human Takeover:** NDR ID, takeover status and escalation information.
+
+These records are currently handled through application-level data structures. Persistent database storage is not implemented.
+
+## 8. Design Trade-offs
+
+- **FastAPI:** Selected for lightweight API development and automatic Swagger documentation.
+- **Rule-based intent handling:** Provides predictable recovery decisions for supported customer phrases; it has limitations with unfamiliar language and complex messages.
+- **Dry-run execution:** Prevents unintended live delivery-management changes during testing.
+- **In-memory state:** Simplifies prototype development but does not preserve conversation state after application restart.
+- **Human escalation:** Provides a fallback for cases that automated recovery cannot safely handle.
